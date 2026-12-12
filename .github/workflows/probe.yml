@@ -1,0 +1,61 @@
+name: probe
+on: workflow_dispatch
+jobs:
+  ubuntu:
+    name: ubuntu-latest
+    runs-on: ubuntu-latest
+    steps:
+      - name: identity
+        run: |
+          uname -a
+          echo "runner=$RUNNER_NAME arch=$RUNNER_ARCH"
+  macos13:
+    name: macos-13-intel
+    runs-on: macos-13
+    steps:
+      - name: identity
+        run: |
+          sw_vers
+          uname -m
+          echo "runner=$RUNNER_NAME arch=$RUNNER_ARCH"
+          xcodebuild -version || true
+  macos14:
+    name: macos-14-arm64
+    runs-on: macos-14
+    steps:
+      - name: identity
+        run: |
+          sw_vers
+          uname -m
+          echo "runner=$RUNNER_NAME arch=$RUNNER_ARCH"
+          xcodebuild -version || truename: probe
+on: workflow_dispatch
+jobs:
+  ubuntu:
+    name: ubuntu-latest
+    runs-on: ubuntu-latest
+    steps:
+      - name: identity
+        run: |
+          uname -a
+          echo "runner=$RUNNER_NAME arch=$RUNNER_ARCH"
+  macos13:
+    name: macos-13-intel
+    runs-on: macos-13
+    steps:
+      - name: identity
+        run: |
+          sw_vers
+          uname -m
+          echo "runner=$RUNNER_NAME arch=$RUNNER_ARCH"
+          xcodebuild -version || true
+  macos14:
+    name: macos-14-arm64
+    runs-on: macos-14
+    steps:
+      - name: identity
+        run: |
+          sw_vers
+          uname -m
+          echo "runner=$RUNNER_NAME arch=$RUNNER_ARCH"
+          xcodebuild -version || true
