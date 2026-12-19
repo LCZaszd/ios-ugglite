@@ -1,0 +1,11 @@
+--- a/osfmk/arm64/sweet_early.c
++++ b/osfmk/arm64/sweet_early.c
+@@ -22,7 +22,7 @@
+ #define EARLY_WIDTH UGG_EARLY_WIDTH
+ #define EARLY_HEIGHT UGG_EARLY_HEIGHT
+ #define EARLY_STRIDE UGG_EARLY_STRIDE   /* bytes per row */
+-#define EARLY_SCALE 3u
++#define EARLY_SCALE 2u
+ #define EARLY_CELL_W (8u * EARLY_SCALE)
+ #define EARLY_CELL_H (16u * EARLY_SCALE)
+ #define EARLY_ROWS ((EARLY_HEIGHT - 32u) / EARLY_CELL_H)
