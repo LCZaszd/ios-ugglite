@@ -1,0 +1,76 @@
+--- a/osfmk/console/serial_console.c
++++ b/osfmk/console/serial_console.c
+@@ -41,6 +41,7 @@
+ #include <vm/vm_map.h>
+ #include <console/video_console.h>
+ #include <console/serial_protos.h>
++#include <arm64/sweet_early.h>
+ #include <kern/startup.h>
+ #include <kern/thread.h>
+ #include <kern/cpu_data.h>
+@@ -618,7 +619,17 @@
+ void
+ console_write_char(char c)
+ {
++#if defined(SWEET)
++	/*
++	 * UGG: the panel framebuffer is 24 bpp RGB888 and the XNU video
++	 * console only paints 8/16/32 bpp, so send the XNU console output
++	 * to the bring-up text console (sweet_early) that already draws on
++	 * this framebuffer.
++	 */
++	sweet_early_putc(c);
++#else
+ 	console_write(&c, 1);
++#endif
+ }
+ 
+ /**
+--- a/osfmk/kern/startup.c
++++ b/osfmk/kern/startup.c
+@@ -805,6 +805,7 @@
+ 	 * at the latest
+ 	 */
+ 	vm_set_restrictions(machine_info.max_cpus);
++	sweet_early_mark(78, "vm_set_restrictions done");
+ 
+ 
+ #if KPERF
+@@ -816,6 +817,7 @@
+ 	 */
+ #ifdef  MACH_BSD
+ 	bsd_init();
++	sweet_early_mark(79, "bsd_init returned");
+ #endif
+ 
+ 
+@@ -823,12 +825,16 @@
+ 	 * Get rid of pages used for early boot tracing.
+ 	 */
+ 	kdebug_free_early_buf();
++	sweet_early_mark(80, "kdebug_free_early_buf done");
+ 
+ 	serial_keyboard_init();         /* Start serial keyboard if wanted */
++	sweet_early_mark(81, "serial_keyboard_init done");
+ 
+ 	vm_page_init_local_q(machine_info.max_cpus);
++	sweet_early_mark(82, "vm_page_init_local_q done");
+ 
+ 	thread_bind(PROCESSOR_NULL);
++	sweet_early_mark(83, "thread_bind(NULL) done");
+ 
+ 	/*
+ 	 * Now that all CPUs are available to run threads, this is essentially
+@@ -836,10 +842,12 @@
+ 	 * any remaining vm_pages that were delayed earlier by pmap_startup().
+ 	 */
+ 	vm_free_delayed_pages();
++	sweet_early_mark(84, "vm_free_delayed_pages done");
+ 
+ 	/*
+ 	 *	Become the pageout daemon.
+ 	 */
++	sweet_early_mark(85, "calling vm_pageout");
+ 	vm_pageout();
+ 	/*NOTREACHED*/
+ }
