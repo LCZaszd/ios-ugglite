@@ -1,0 +1,20 @@
+--- a/pexpert/arm/pe_fiq.c
++++ b/pexpert/arm/pe_fiq.c
+@@ -387,12 +387,11 @@
+ 	gicc2_write32(GICC_BPR, 0);
+ 	gicc2_write32(GICC_CTLR, 1);
+ 
+-	/* Group 1 enable is still a system register, even on GICv2. */
+-	uint64_t icc_sre = __builtin_arm_rsr64("ICC_SRE_EL1");
+-	__builtin_arm_wsr64("ICC_SRE_EL1", icc_sre | ICC_SRE_SRE);
+-	__builtin_arm_isb(ISB_SY);
+-	__builtin_arm_wsr64("ICC_IGRPEN1_EL1", 1);
+-	__builtin_arm_isb(ISB_SY);
++	/*
++	 * GICv2 has no ICC_* system-register interface on this SoC (Cortex-A53
++	 * + QGIC2): reading ICC_SRE_EL1 raises an undefined-instruction trap.
++	 * Group 1 is enabled above through the memory-mapped GICC_CTLR.
++	 */
+ }
+ 
+ #else
