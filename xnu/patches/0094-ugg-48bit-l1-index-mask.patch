@@ -1,0 +1,63 @@
+--- a/osfmk/arm64/arm_vm_init.c
++++ b/osfmk/arm64/arm_vm_init.c
+@@ -2541,31 +2541,3 @@
+ 	return segDATACONSTB <= addr && addr < (segDATACONSTB + segSizeDATACONST);
+ }
+ 
+-
+-/*
+- * UGGDBG: physmap page-table probe.  Prints the page-table entries covering
+- * `dst` and the first PTOV entry, then panics so the panel keeps the values.
+- */
+-void
+-sweet_early_dbg_physmap(uint64_t dst)
+-{
+-	tt_entry_t l0e, l1e = 0, l2e = 0;
+-	tt_entry_t *l1, *l2 = NULL;
+-
+-	l0e = cpu_tte[L0_TABLE_INDEX(dst)];
+-	if ((l0e & (ARM_TTE_VALID | ARM_TTE_TYPE_MASK)) == (ARM_TTE_VALID | ARM_TTE_TYPE_TABLE)) {
+-		l1 = (tt_entry_t *)phystokv(l0e & ARM_TTE_TABLE_MASK);
+-		l1e = l1[L1_TABLE_INDEX(dst)];
+-		if ((l1e & (ARM_TTE_VALID | ARM_TTE_TYPE_MASK)) == (ARM_TTE_VALID | ARM_TTE_TYPE_TABLE)) {
+-			l2 = (tt_entry_t *)phystokv(l1e & ARM_TTE_TABLE_MASK);
+-			l2e = l2[L2_TABLE_INDEX(dst)];
+-		}
+-	}
+-	(void)l2;
+-	panic("UGGDBG d=%llx L0=%llx L1=%llx L2=%llx P0=%llx/%llx/%llx",
+-	    (unsigned long long)dst, (unsigned long long)l0e,
+-	    (unsigned long long)l1e, (unsigned long long)l2e,
+-	    (unsigned long long)ptov_table[0].pa,
+-	    (unsigned long long)ptov_table[0].va,
+-	    (unsigned long long)ptov_table[0].len);
+-}
+--- a/osfmk/arm/pmap/pmap_data.c
++++ b/osfmk/arm/pmap/pmap_data.c
+@@ -693,10 +693,6 @@
+ 	pt_desc_t *ptd_root_table = (pt_desc_t *)phystokv(avail_start);
+ 	avail_start = round_page(avail_start + ptd_root_table_size);
+ 
+-	{
+-		extern void sweet_early_dbg_physmap(uint64_t dst);
+-		sweet_early_dbg_physmap((uint64_t)phystokv(pmap_struct_start));
+-	}
+ 	memset((char *)phystokv(pmap_struct_start), 0, avail_start - pmap_struct_start);
+ 
+ 	/* This function assumes that ptd_root_table has been zeroed out already. */
+--- a/osfmk/arm64/proc_reg.h
++++ b/osfmk/arm64/proc_reg.h
+@@ -1241,7 +1241,12 @@
+ #define ARM_4K_TT_L1_SIZE       0x0000000040000000ULL /* size of area covered by a tte */
+ #define ARM_4K_TT_L1_OFFMASK    0x000000003fffffffULL /* offset within an L1 entry */
+ #define ARM_4K_TT_L1_SHIFT      30                    /* page descriptor shift */
+-#if __ARM64_PMAP_SUBPAGE_L1__ && !__ARM_16K_PG__
++#if __ARM64_PMAP_SUBPAGE_L1__ && !__ARM_16K_PG__ && !defined(UGGLITE)
++/*
++ * Ugglite runs T1SZ=16 (48-bit VA): the L1 index is VA[38:30], nine bits.
++ * The 256GB/TTBR subpage-L1 layout would drop address bit 38, so every
++ * L1 entry would be written at half the slot the hardware reads.
++ */
+ /* This config supports 256GB per TTBR. */
+ #define ARM_4K_TT_L1_INDEX_MASK 0x0000003fc0000000ULL /* mask for getting index into L1 table from virtual address */
+ #else /* __ARM64_PMAP_SUBPAGE_L1__ */
