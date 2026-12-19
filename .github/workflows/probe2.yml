@@ -1,0 +1,25 @@
+name: probe2
+on: workflow_dispatch
+jobs:
+  macos15:
+    name: macos-15
+    runs-on: macos-15
+    steps:
+      - name: identity
+        run: |
+          sw_vers
+          uname -m
+          ls /Applications | grep -i xcode || true
+          xcodebuild -version || true
+          xcrun --find iig || true
+  macos26:
+    name: macos-26
+    runs-on: macos-26
+    steps:
+      - name: identity
+        run: |
+          sw_vers
+          uname -m
+          ls /Applications | grep -i xcode || true
+          xcodebuild -version || true
+          xcrun --find iig || true
