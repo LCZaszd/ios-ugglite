@@ -1,0 +1,15 @@
+--- a/iokit/Kernel/IOStartIOKit.cpp
++++ b/iokit/Kernel/IOStartIOKit.cpp
+@@ -178,11 +178,9 @@
+ }
+ 
+ void
+-extern "C" void sweet_early_mark(unsigned int stage, const char *label);
+-
+-void
+ StartIOKitMatching(void)
+ {
++	extern "C" void sweet_early_mark(unsigned int stage, const char *label);
+ 	SOCD_TRACE_XNU(START_IOKIT);
+ 	sweet_early_mark(93, "IOService matching start");
+ 	assert(gRootNub != NULL);
