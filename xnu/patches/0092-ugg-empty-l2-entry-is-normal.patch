@@ -1,0 +1,17 @@
+--- a/osfmk/arm64/arm_vm_init.c
++++ b/osfmk/arm64/arm_vm_init.c
+@@ -1018,14 +1018,6 @@
+ 		assert(_end >= va);
+ 		tmplate = *tte2;
+ 
+-		/* An empty L2 entry here means the caller walked a VA whose L2 table
+-		 * was never allocated; phystokv(0) would panic with a bare "illegal
+-		 * PA: 0x0", so name the address instead. */
+-		if (tmplate == ARM_TTE_EMPTY) {
+-			panic("arm_vm: no L2 entry for va %#lx (start %#lx end %#lx)",
+-			    (unsigned long)va, (unsigned long)start, (unsigned long)_end);
+-		}
+-
+ 		if (ARM_TTE_TYPE_TABLE == (tmplate & ARM_TTE_TYPE_MASK)) {
+ 			/* pick up the existing page table. */
+ 			ppte = (pt_entry_t *)phystokv((tmplate & ARM_TTE_TABLE_MASK));
