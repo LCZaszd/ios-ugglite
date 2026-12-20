@@ -1,0 +1,25 @@
+--- a/osfmk/kperf/kperf.c
++++ b/osfmk/kperf/kperf.c
+@@ -80,7 +80,12 @@
+ 	 * kperf allocates based on the number of CPUs and requires them to all be
+ 	 * accounted for.
+ 	 */
++#if defined(UGGLITE)
++	/* UGG: no CPU-topology provider has called ml_set_max_cpus() yet
++	 * (SweetCPU SMP bring-up), so ml_wait_max_cpus() would sleep forever. */
++#else
+ 	ml_wait_max_cpus();
++#endif
+ 
+ 	boolean_t found_kperf = FALSE;
+ 	char kperf_config_str[64];
+--- a/osfmk/kern/startup.c
++++ b/osfmk/kern/startup.c
+@@ -812,6 +812,7 @@
+ #if KPERF
+ 	kperf_init_early();
+ #endif
++	sweet_early_mark(96, "kperf_init_early done");
+ 
+ 	/*
+ 	 *	Start the user bootstrap.
