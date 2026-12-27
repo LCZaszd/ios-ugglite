@@ -1,0 +1,45 @@
+--- a/bsd/kern/bsd_init.c
++++ b/bsd/kern/bsd_init.c
+@@ -694,6 +694,7 @@
+ 	 */
+ 	bsd_init_kprintf("calling IOKitInitializeTime\n");
+ 	IOKitInitializeTime();
++	sweet_early_mark(103, "bsd_init: IOKitInitializeTime done");
+ 
+ 	/* Initialize the file systems. */
+ 	bsd_init_kprintf("calling vfsinit\n");
+@@ -704,29 +705,34 @@
+ 	/* AMFI's MAC policy is built in on SWEET (bsd/kern/sweet_amfi.c). */
+ 	extern void sweet_amfi_policy_register(void);
+ 	sweet_amfi_policy_register();
++	sweet_early_mark(104, "bsd_init: sweet_amfi_policy_register done");
+ #endif
+ 
+ #if SWEET_HFS
+ 	/* HFS is built in on SWEET: register it like its kext would, before mounting root. */
+ 	extern void sweet_hfs_register(void);
+ 	sweet_hfs_register();
++	sweet_early_mark(105, "bsd_init: sweet_hfs_register done");
+ #endif
+ 
+ #if CONFIG_PROC_UUID_POLICY
+ 	/* Initial proc_uuid_policy subsystem */
+ 	bsd_init_kprintf("calling proc_uuid_policy_init()\n");
+ 	proc_uuid_policy_init();
++	sweet_early_mark(106, "bsd_init: proc_uuid_policy_init done");
+ #endif
+ 
+ #if SOCKETS
+ 	/* Initialize per-CPU cache allocator */
+ 	mcache_init();
++	sweet_early_mark(107, "bsd_init: mcache_init done");
+ 
+ 	/* Initialize mbuf's. */
+ 	bsd_init_kprintf("calling mbinit\n");
+ 	mbinit();
+ 	sweet_early_mark(98, "bsd_init: mbinit done");
+ 	restricted_in_port_init();
++	sweet_early_mark(108, "bsd_init: restricted_in_port_init done");
+ #endif /* SOCKETS */
+ 
+ 	/*
