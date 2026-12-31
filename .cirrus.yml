@@ -1,0 +1,66 @@
+# Cirrus CI (free for open-source) macOS Apple-Silicon VM build of the UGGLITE XNU.
+# Mirrors .github/workflows/xnu.yml: fetch dxb, apply xnu/patches, build, collect kernel.
+build_task:
+  macos_instance:
+    image: ghcr.io/cirruslabs/macos-runner:sonoma
+  timeout_in: 240m
+  env:
+    DXB_REPO: https://github.com/blacktop/darwin-xnu-build
+    DXB_SHA: 663906528d1cd5ea8fde7de6f16de73db9511549
+    MACOS_VERSION: "13.5"
+    KERNEL_CONFIG: DEVELOPMENT
+    MACHINE_CONFIG: UGGLITE
+    HOMEBREW_NO_AUTO_UPDATE: "1"
+    HOMEBREW_NO_INSTALL_CLEANUP: "1"
+    HOMEBREW_NO_ANALYTICS: "1"
+    HOMEBREW_NO_ENV_HINTS: "1"
+  fetch_script: |
+    set -e
+    git init -q dxb
+    git -C dxb fetch -q --depth 1 "$DXB_REPO" "$DXB_SHA"
+    git -C dxb checkout -q FETCH_HEAD
+    cp xnu/patches/*.patch xnu/patches/*.sh dxb/patches/ 2>/dev/null || cp xnu/patches/*.patch dxb/patches/
+    sed -i '' 's|ARCHS="x86_64 arm64e" VALID_ARCHS="x86_64 arm64e" OBJROOT="${OBJROOT}"|ARCHS="arm64" VALID_ARCHS="arm64" OTHER_CFLAGS="-mkernel -nostdinc -Wno-packed -mcpu=cortex-a53" OBJROOT="${OBJROOT}"|' dxb/build.sh
+    sed -i '' 's/ARCHS="x86_64 arm64e" VALID_ARCHS="x86_64 arm64e"/ARCHS="x86_64 arm64e arm64" VALID_ARCHS="x86_64 arm64e arm64"/' dxb/build.sh
+    grep -c 'VALID_ARCHS="arm64"' dxb/build.sh || true
+    ls dxb/patches | head -50
+  deps_script: |
+    set -x
+    for s in xcodes gum; do
+      printf '#!/bin/sh\nexit 0\n' | sudo tee /usr/local/bin/$s >/dev/null
+      sudo chmod +x /usr/local/bin/$s
+    done
+    export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_ANALYTICS=1 HOMEBREW_NO_ENV_HINTS=1
+    for t in bash jq cmake ninja; do
+      if [ "$t" = bash ]; then
+        echo "== installing bash (5.x, max 300s)"
+        perl -e 'alarm 300; exec @ARGV' brew install bash || echo "WARN bash brew failed"
+      else
+        if command -v "$t" >/dev/null 2>&1; then echo "have $t: $(command -v $t)"; else
+          echo "== installing $t (max 300s)"
+          perl -e 'alarm 300; exec @ARGV' brew install "$t" || echo "WARN brew install $t failed"
+        fi
+      fi
+    done
+    sw_vers
+    ls -d /Applications/Xcode*.app
+    XC=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | head -1)
+    [ -n "$XC" ] || XC=$(ls -d /Applications/Xcode*.app | sort -V | head -1)
+    echo "picked $XC"
+    echo "DEVELOPER_DIR=$XC/Contents/Developer" >> "$CIRRUS_ENV"
+    sudo xcode-select -s "$XC"
+    xcodebuild -version
+    xcrun --find iig
+    which bash || true
+    bash --version | head -1 || true
+  build_script: |
+    cd dxb
+    bash build.sh
+  collect_script: |
+    mkdir -p out
+    cp -R dxb/fakeroot/System/Library/Kernels/. out/ 2>/dev/null || true
+    ls -la out
+    (cd out && shasum -a 256 kernel.* > SHA256SUMS) || true
+  kernel_artifacts:
+    path: "out/**"
+    expiry: 14 days
